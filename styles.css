@@ -1,0 +1,1440 @@
+/* Rendered fence block (echarts, svg) */
+
+.mf-render-host {
+	display: block;
+	width: 100%;
+}
+
+/*
+ * Alignment lives on the figure, not on the sized frame: `align-items`
+ * places a fixed-width frame and lets the caption follow its edge.
+ */
+.mf-render-figure {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	margin: var(--p-spacing) 0;
+}
+
+.mf-render-figure[data-align='left'] {
+	align-items: flex-start;
+}
+
+.mf-render-figure[data-align='center'] {
+	align-items: center;
+}
+
+.mf-render-figure[data-align='right'] {
+	align-items: flex-end;
+}
+
+.mf-render-block {
+	position: relative;
+	flex: 0 0 auto;
+	max-width: 100%;
+	border-radius: var(--radius-s);
+}
+
+.mf-render-block:hover {
+	outline: 1px dashed var(--background-modifier-border-hover);
+	outline-offset: 2px;
+}
+
+/*
+ * Caption under the frame, as image plugins do it: centred, click-to-edit in
+ * place. Sized in `em` so it follows the note's own text size instead of the
+ * UI chrome (`--font-ui-smaller` is tiny next to a large body font). Override
+ * `--mf-caption-size` / `--mf-caption-color` in a snippet to retune it.
+ */
+.mf-render-caption {
+	min-width: 100%;
+	margin-top: var(--size-4-1);
+	color: var(--mf-caption-color, var(--text-normal));
+	font-size: var(--mf-caption-size, 0.88em);
+	font-weight: 500;
+	line-height: 1.5;
+	text-align: center;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	cursor: text;
+}
+
+.mf-render-caption[hidden] {
+	display: none;
+}
+
+.mf-render-caption-input {
+	width: 100%;
+	min-width: 100%;
+	margin-top: var(--size-4-1);
+	padding: 2px var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-primary);
+	color: var(--mf-caption-color, var(--text-normal));
+	font-size: var(--mf-caption-size, 0.88em);
+	text-align: center;
+}
+
+.mf-render-caption-input:focus {
+	border-color: var(--interactive-accent);
+	outline: none;
+}
+
+/*
+ * The block frame is Obsidian's own embed hover ring:
+ *   .cm-embed-block:hover { box-shadow: var(--embed-block-shadow-hover) }
+ * with `--embed-block-shadow-hover: 0 0 0 1px <border color>` (a hard 1px
+ * ring, no blur). Obsidian exposes no API for embed chrome, but that variable
+ * is the sanctioned hook — themes set it to `none` too. Setting it on the
+ * embed block that holds this plugin's widget switches the ring off for that
+ * block only, and because it is not hover-scoped it also covers Obsidian's own
+ * "edit block" button, which lives in the same block and would otherwise bring
+ * the ring back while the pointer is on it.
+ */
+body.mf-hide-embed-frame .cm-embed-block:has(.mf-render-host) {
+	--embed-block-shadow-hover: none;
+}
+
+body.mf-hide-embed-frame .cm-embed-block:has(.mf-render-host):hover {
+	box-shadow: none !important;
+}
+
+/*
+ * Fallback for hosts that are not a `.cm-embed-block` descendant of ours:
+ * silence the ring for every embed block in a pane that shows one of this
+ * plugin's blocks. Trade-off accepted on purpose — while "take over" is on,
+ * the pane's frame chrome belongs to the plugin.
+ */
+body.mf-hide-embed-frame
+	.workspace-leaf-content:has(.mf-render-host)
+	.cm-embed-block {
+	--embed-block-shadow-hover: none;
+}
+
+/* Fallback for versions where nothing above matches: hover-scoped. */
+body.mf-hide-embed-frame:has(.mf-render-host:hover) {
+	--embed-block-shadow-hover: none;
+}
+
+/*
+ * Obsidian puts its own `</>` "edit block" button inside the same host
+ * element. The plugin's ⋯ menu already offers editing, copy and export, so the
+ * duplicate button goes away with the rest of the host chrome.
+ */
+body.mf-hide-embed-frame
+	.cm-embed-block:has(.mf-render-host)
+	.edit-block-button,
+body.mf-hide-embed-frame
+	.cm-embed-block:has(.mf-render-host)
+	.embed-actions {
+	display: none !important;
+}
+
+.mf-render-content {
+	width: 100%;
+	height: 100%;
+}
+
+.mf-render-block:not(.mf-render-fixed-height) .mf-render-content {
+	height: auto;
+}
+
+.mf-render-content canvas {
+	display: block;
+}
+
+.mf-render-content > svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-width: 100%;
+}
+
+.mf-render-fixed-height .mf-render-content > svg {
+	height: 100%;
+}
+
+/* Drag handle, bottom-right corner */
+
+.mf-render-handle {
+	position: absolute;
+	right: 2px;
+	bottom: 2px;
+	width: 16px;
+	height: 16px;
+	cursor: nwse-resize;
+	opacity: 0;
+	transition: opacity 120ms ease;
+	touch-action: none;
+	border-radius: var(--radius-s);
+	background-image: linear-gradient(
+		135deg,
+		transparent 42%,
+		var(--text-faint) 42%,
+		var(--text-faint) 52%,
+		transparent 52%,
+		transparent 68%,
+		var(--text-faint) 68%,
+		var(--text-faint) 78%,
+		transparent 78%
+	);
+}
+
+.mf-render-block:hover .mf-render-handle,
+.mf-render-handle:active {
+	opacity: 0.55;
+}
+
+.mf-render-block:hover .mf-render-handle:hover {
+	opacity: 1;
+}
+
+/* Block actions button, top-left: Obsidian's own edit-block button owns top-right */
+
+.mf-render-widget {
+	position: relative;
+}
+
+.mf-render-actions {
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity 120ms ease;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-secondary);
+	color: var(--text-muted);
+}
+
+.mf-render-block:hover .mf-render-actions,
+.mf-render-actions:focus-visible {
+	opacity: 1;
+}
+
+.mf-render-actions:hover {
+	color: var(--text-normal);
+	background-color: var(--background-modifier-hover);
+}
+
+.mf-render-actions svg {
+	width: 14px;
+	height: 14px;
+}
+
+@media (hover: none) {
+	.mf-render-actions {
+		opacity: 0.8;
+	}
+}
+
+/* Error state */
+
+.mf-render-error {
+	padding: var(--size-4-2) var(--size-4-3);
+	border-radius: var(--radius-s);
+	border: 1px solid var(--text-error);
+	background-color: var(--background-primary-alt);
+	overflow: auto;
+	max-height: 100%;
+}
+
+.mf-render-error-message {
+	color: var(--text-error);
+	font-size: var(--font-ui-small);
+	margin-bottom: var(--size-4-1);
+	white-space: pre-wrap;
+}
+
+.mf-render-error-position {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	margin-bottom: var(--size-4-1);
+}
+
+.mf-render-error-detail {
+	color: var(--text-faint);
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+	margin-bottom: var(--size-4-1);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.mf-render-source {
+	position: relative;
+	margin: 0;
+	padding: var(--size-4-2);
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	background-color: var(--background-primary);
+	border-radius: var(--radius-s);
+	overflow: auto;
+	max-height: 160px;
+}
+
+.mf-render-line {
+	display: flex;
+	width: max-content;
+	min-width: 100%;
+}
+
+.mf-render-line-number {
+	flex: none;
+	min-width: 3ch;
+	margin-right: var(--size-4-1);
+	text-align: right;
+	color: var(--text-faint);
+	user-select: none;
+}
+
+.mf-render-line-text {
+	flex: 1 1 auto;
+	white-space: pre;
+}
+
+.mf-render-line.is-error-line {
+	background-color: rgba(var(--color-red-rgb, 233, 49, 58), 0.1);
+}
+
+.mf-render-token-error {
+	background-color: rgba(var(--color-red-rgb, 233, 49, 58), 0.35);
+	box-shadow: inset 0 0 0 1px var(--text-error);
+	border-radius: var(--radius-s);
+	color: var(--text-normal);
+}
+
+.mf-render-svg-hint {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	margin-bottom: var(--size-4-1);
+}
+
+.mf-render-fallback {
+	display: block;
+	width: 100%;
+}
+
+.mf-render-fallback-source {
+	margin: 0;
+	padding: var(--size-4-2);
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	background-color: var(--background-primary-alt);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	overflow: auto;
+	white-space: pre;
+}
+
+/* Split chart editor modal */
+
+.mf-chart-editor-modal {
+	width: min(1120px, 94vw);
+	max-width: none;
+}
+
+/*
+ * Syntax highlighting: token classes emitted by editor-languages.ts.
+ * Colors come from Obsidian's own code-block variables (`--code-*`), the same
+ * ones the native token highlighter uses, so themes control them. token-ink.ts
+ * overrides `--mf-hl-*-ink` when a theme color fails the contrast target.
+ */
+
+.mf-chart-editor-modal .cm-line .mf-hl-comment {
+	color: var(--mf-hl-comment-ink, var(--code-comment, var(--text-faint)));
+}
+
+.mf-chart-editor-modal .cm-line .mf-hl-string {
+	color: var(--mf-hl-string-ink, var(--code-string, var(--text-accent)));
+}
+
+.mf-chart-editor-modal .cm-line .mf-hl-number {
+	color: var(--mf-hl-number-ink, var(--code-value, var(--text-normal)));
+}
+
+.mf-chart-editor-modal .cm-line .mf-hl-atom {
+	color: var(
+		--mf-hl-atom-ink,
+		var(--code-atom, var(--code-value, var(--text-normal)))
+	);
+}
+
+.mf-chart-editor-modal .cm-line .mf-hl-key {
+	color: var(--mf-hl-key-ink, var(--code-function, var(--text-normal)));
+}
+
+.mf-chart-editor-modal .cm-line .mf-hl-keyword {
+	color: var(--mf-hl-keyword-ink, var(--code-keyword, var(--text-accent)));
+}
+
+.mf-chart-editor-modal .cm-line .mf-hl-tag {
+	color: var(--mf-hl-tag-ink, var(--code-tag, var(--text-accent)));
+}
+
+.mf-chart-editor-modal .cm-line .mf-hl-operator {
+	color: var(--mf-hl-operator-ink, var(--code-operator, var(--text-muted)));
+}
+
+.mf-chart-editor-modal .cm-line .mf-hl-punctuation {
+	color: var(
+		--mf-hl-punctuation-ink,
+		var(--code-punctuation, var(--text-faint))
+	);
+}
+
+.mf-chart-editor-modal .cm-line .mf-hl-invalid {
+	color: var(--mf-hl-invalid-ink, var(--text-error, #d1242f));
+}
+
+/* Editor chrome (kept out of CodeMirror's runtime theme injection) */
+
+.mf-chart-editor-modal .cm-editor {
+	height: 100%;
+	font-size: var(--font-ui-small);
+	background-color: var(--background-primary);
+	color: var(--text-normal);
+}
+
+.mf-chart-editor-modal .cm-editor.cm-focused {
+	outline: none;
+}
+
+.mf-chart-editor-modal .cm-scroller {
+	font-family: var(--font-monospace);
+	line-height: 1.5;
+}
+
+.mf-chart-editor-modal .cm-content {
+	padding: var(--size-4-2) var(--size-4-3);
+}
+
+.mf-chart-editor-modal .modal-content {
+	overflow: auto;
+}
+
+.mf-chart-editor {
+	display: flex;
+	flex-direction: column;
+}
+
+.mf-chart-editor-panes {
+	display: flex;
+	gap: var(--size-4-3);
+	height: min(70vh, 720px);
+	min-height: 360px;
+}
+
+.mf-chart-editor-code,
+.mf-chart-editor-preview {
+	flex: 1 1 0;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-primary);
+}
+
+.mf-chart-editor-code-host {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+.mf-chart-editor-code-host .cm-editor {
+	height: 100%;
+}
+
+.mf-chart-editor-preview {
+	overflow: auto;
+}
+
+.mf-chart-editor-preview .mf-render-handle {
+	display: none;
+}
+
+.mf-chart-editor-preview-host {
+	flex: 1 0 auto;
+	padding: var(--size-4-2);
+}
+
+.mf-chart-editor-hint {
+	margin-top: var(--size-4-2);
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	text-align: right;
+}
+
+@media (max-width: 720px) {
+	.mf-chart-editor-panes {
+		flex-direction: column;
+		height: auto;
+	}
+
+	.mf-chart-editor-code,
+	.mf-chart-editor-preview {
+		flex: none;
+		height: 40vh;
+		min-height: 220px;
+	}
+}
+
+
+/* Small option modals (caption, export) */
+
+.mf-modal-hint {
+	margin: 0 0 var(--size-4-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.mf-modal-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-4);
+}
+
+.mf-modal-button {
+	padding: var(--size-4-1) var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-secondary);
+	color: var(--text-normal);
+	cursor: pointer;
+	font-size: var(--font-ui-small);
+}
+
+.mf-modal-button:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.mf-modal-button.mod-cta {
+	border-color: var(--interactive-accent);
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.mf-modal-button.mod-cta:hover {
+	background-color: var(--interactive-accent-hover);
+}
+
+/* csv data table block */
+
+.mf-csv-table-wrap {
+	max-height: 420px;
+	overflow: auto;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-primary);
+}
+
+.mf-csv-content {
+	display: flex;
+	flex-direction: column;
+}
+
+.mf-render-fixed-height .mf-csv-table-wrap {
+	flex: 1 1 auto;
+	min-height: 0;
+	max-height: none;
+}
+
+/*
+ * Obsidian's base table styles add cell borders and a table margin. Inside the
+ * block those read as a second frame around the wrap's own border, so the
+ * table is reset to our single frame: horizontal row lines only.
+ */
+.mf-csv-content .mf-csv-table {
+	width: max-content;
+	min-width: 100%;
+	margin: 0;
+	border: 0;
+	border-collapse: collapse;
+	font-size: var(--font-ui-small);
+}
+
+.mf-csv-content .mf-csv-table th,
+.mf-csv-content .mf-csv-table td {
+	padding: var(--size-4-1) var(--size-4-2);
+	border: 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+	white-space: nowrap;
+	text-align: left;
+}
+
+.mf-csv-content .mf-csv-table tbody tr:last-child td {
+	border-bottom: 0;
+}
+
+.mf-csv-table th {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background-color: var(--background-secondary);
+	font-weight: var(--font-medium);
+	cursor: pointer;
+	user-select: none;
+}
+
+.mf-csv-table th:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.mf-csv-table th.is-number,
+.mf-csv-table td.is-number {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.mf-csv-table th.is-sorted {
+	color: var(--interactive-accent);
+}
+
+.mf-csv-sort {
+	margin-left: var(--size-4-1);
+	font-size: 0.75em;
+}
+
+.mf-csv-table td.is-null {
+	color: var(--text-faint);
+}
+
+.mf-csv-footer {
+	margin-top: var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+/* qr code block */
+
+.mf-qr-content {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background-color: #ffffff;
+	border-radius: var(--radius-s);
+}
+
+.mf-qr-content svg {
+	width: 100%;
+	height: auto;
+	display: block;
+}
+
+.mf-render-fixed-height .mf-qr-content {
+	height: 100%;
+}
+
+.mf-render-fixed-height .mf-qr-content svg {
+	height: 100%;
+}
+
+/* Table-to-chart picker */
+
+.mf-from-table-kinds {
+	display: flex;
+	gap: var(--size-4-2);
+	margin: var(--size-4-2) 0;
+}
+
+.mf-from-table-kinds button {
+	padding: var(--size-4-1) var(--size-4-3);
+}
+
+.mf-from-table-preview {
+	min-height: 220px;
+	padding: var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-primary);
+}
+
+.mf-from-table-preview-error {
+	padding: var(--size-4-3);
+	color: var(--text-muted);
+	text-align: center;
+}
+
+/* Temporary nodes used while measuring colors and rendering exports */
+
+.mf-css-probe {
+	position: absolute;
+	display: none;
+}
+
+.mf-export-holder {
+	overflow: hidden;
+	visibility: hidden;
+}
+
+/* Enlarged block dialog */
+
+.mf-lightbox-modal {
+	width: min(1400px, 94vw);
+	max-width: none;
+}
+
+.mf-lightbox-viewport {
+	position: relative;
+	overflow: hidden;
+	width: 100%;
+	border-radius: var(--radius-s);
+	background-color: var(--background-secondary);
+	touch-action: none;
+}
+
+.mf-lightbox-viewport.is-panning {
+	cursor: grabbing;
+}
+
+.mf-lightbox-stage {
+	transform-origin: 0 0;
+	will-change: transform;
+}
+
+.mf-lightbox-stage .mf-render-figure {
+	margin: 0;
+}
+
+.mf-lightbox-hint {
+	margin-top: var(--size-4-2);
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	text-align: center;
+}
+
+/* Export dialog */
+
+.mf-export-modal {
+	width: min(560px, 92vw);
+}
+
+.mf-export-modal .setting-item {
+	padding: var(--size-4-2) 0;
+}
+
+/* Placeholder while an external data source is being read */
+
+.mf-render-pending {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+/* Data mapping dialog */
+
+.mf-data-modal {
+	width: min(720px, 94vw);
+}
+
+.mf-data-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+}
+
+.mf-data-source {
+	display: flex;
+	align-items: baseline;
+	gap: var(--size-4-2);
+}
+
+.mf-data-label {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.mf-data-source code {
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+	background-color: var(--background-secondary);
+	padding: 2px 6px;
+	border-radius: var(--radius-s);
+	word-break: break-all;
+}
+
+.mf-data-error {
+	padding: var(--size-4-2) var(--size-4-3);
+	border-radius: var(--radius-s);
+	border: 1px solid var(--background-modifier-error);
+	background-color: var(--background-modifier-error);
+}
+
+.mf-data-error-title {
+	color: var(--text-error);
+	font-weight: var(--font-semibold);
+	font-size: var(--font-ui-small);
+	margin-bottom: var(--size-4-1);
+}
+
+.mf-data-error-text {
+	color: var(--text-error);
+	font-size: var(--font-ui-smaller);
+	white-space: pre-wrap;
+}
+
+.mf-data-notes {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.mf-data-note {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+.mf-data-section {
+	margin-top: var(--size-4-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+}
+
+.mf-data-columns {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-1) var(--size-4-3);
+}
+
+.mf-data-column {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	font-size: var(--font-ui-smaller);
+}
+
+.mf-data-column-name {
+	font-family: var(--font-monospace);
+	color: var(--text-normal);
+}
+
+.mf-data-column-type {
+	color: var(--text-faint);
+}
+
+.mf-data-flag {
+	color: var(--text-faint);
+}
+
+.mf-data-flag.is-used {
+	color: var(--text-accent);
+}
+
+.mf-data-preview {
+	overflow-x: auto;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+}
+
+.mf-data-preview table {
+	margin: 0;
+	width: max-content;
+	min-width: 100%;
+	font-size: var(--font-ui-smaller);
+}
+
+.mf-data-preview th,
+.mf-data-preview td {
+	padding: var(--size-4-1) var(--size-4-2);
+	border-bottom: 1px solid var(--background-modifier-border);
+	white-space: nowrap;
+}
+
+.mf-data-preview th {
+	background-color: var(--background-secondary);
+	color: var(--text-muted);
+	font-weight: var(--font-semibold);
+	text-align: start;
+}
+
+.mf-data-preview td.is-number {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+
+.mf-data-preview td.is-null {
+	color: var(--text-faint);
+	text-align: center;
+}
+
+.mf-data-warnings {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.mf-data-warning {
+	font-family: var(--font-monospace);
+	color: var(--text-warning);
+}
+
+.mf-data-hint {
+	margin-top: var(--size-4-2);
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+/* Split editor: fence-line settings and the referenced columns */
+
+.mf-editor-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-1) var(--size-4-2);
+	margin-bottom: var(--size-4-2);
+	min-height: 24px;
+	font-size: var(--font-ui-smaller);
+}
+
+.mf-editor-meta-item {
+	font-family: var(--font-monospace);
+	color: var(--text-faint);
+}
+
+.mf-editor-meta-data {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	background-color: var(--background-secondary-alt);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	box-shadow: none;
+	color: var(--text-accent);
+	cursor: pointer;
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+	height: auto;
+	line-height: 1.4;
+	padding: 2px 8px;
+}
+
+.mf-editor-meta-data.is-empty {
+	color: var(--text-faint);
+}
+
+.mf-editor-meta-data:hover {
+	background-color: var(--background-modifier-hover);
+	border-color: var(--background-modifier-border-hover);
+}
+
+.mf-editor-meta-icon {
+	display: flex;
+}
+
+.mf-editor-meta-icon svg {
+	width: 12px;
+	height: 12px;
+}
+
+.mf-editor-meta-hint {
+	color: var(--text-faint);
+}
+
+.mf-editor-meta-clear {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	color: var(--text-muted);
+	cursor: pointer;
+	height: auto;
+	line-height: 1;
+	padding: 2px;
+}
+
+.mf-editor-meta-clear:hover {
+	color: var(--text-error);
+	background-color: var(--background-modifier-hover);
+	border-radius: var(--radius-s);
+}
+
+.mf-chart-editor-modal .cm-editor .cm-content {
+	caret-color: var(--text-normal);
+}
+
+.mf-chart-editor-modal .cm-gutters {
+	background-color: var(--background-secondary);
+	border-right: 1px solid var(--background-modifier-border);
+	color: var(--text-faint);
+}
+
+.mf-chart-editor-modal .cm-gutters .cm-gutterElement {
+	padding: 0 var(--size-4-1) 0 var(--size-4-2);
+}
+
+.mf-editor-data {
+	flex: 0 0 auto;
+	padding-bottom: var(--size-4-2);
+	margin-bottom: var(--size-4-2);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.mf-editor-data-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--size-4-1);
+	margin-bottom: var(--size-4-1);
+}
+
+.mf-editor-data-title {
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
+.mf-editor-data-body {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-1);
+	max-height: 96px;
+	overflow-y: auto;
+}
+
+.mf-editor-data-chip {
+	appearance: none;
+	background-color: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	box-shadow: none;
+	color: var(--text-normal);
+	cursor: pointer;
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.4;
+	padding: 2px 8px;
+	height: auto;
+}
+
+.mf-editor-data-chip:hover {
+	background-color: var(--background-modifier-hover);
+	border-color: var(--background-modifier-border-hover);
+}
+
+.mf-editor-data-msg {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+.mf-editor-data-msg.is-error {
+	color: var(--text-error);
+	white-space: pre-wrap;
+}
+
+/* `@column` placeholders read as variables, not as string content */
+
+.cm-line .cm-mf-var {
+	color: var(--text-accent);
+	background-color: hsla(var(--interactive-accent-hsl), 0.18);
+	box-shadow: inset 0 0 0 1px hsla(var(--interactive-accent-hsl), 0.45);
+	border-radius: 3px;
+	padding: 0 2px;
+}
+
+/* Data hover card: column values, source previews and data errors */
+
+.mf-hover-card {
+	pointer-events: none;
+	display: flex;
+	flex-direction: column;
+	min-width: 180px;
+	max-width: 440px;
+	padding: var(--size-4-2) var(--size-4-3);
+	font-size: var(--font-ui-smaller);
+	background-color: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	box-shadow: var(--shadow-s);
+}
+
+.mf-hover-card.is-floating {
+	position: fixed;
+	z-index: var(--layer-tooltip, 70);
+}
+
+/* CodeMirror adds `.cm-tooltip` chrome to the host we hand it; keep the host
+   bare so only the inner card paints, never a theme rim. `!important` because
+   CodeMirror's base theme is injected after plugin styles. */
+.mf-hover-host {
+	pointer-events: none;
+	background: transparent !important;
+	border: none !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+}
+
+/* Hover tooltips are further wrapped in an outer `.cm-tooltip-hover` element
+   that carries the theme's own background and border — the white rim around
+   the card. Strip that wrapper too, only where it hosts our card. */
+.cm-tooltip.cm-tooltip-hover:has(> .mf-hover-host) {
+	background: transparent !important;
+	border: none !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+}
+
+.mf-hover-card.is-error {
+	border-color: var(--background-modifier-error);
+}
+
+.mf-hover-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+}
+
+.mf-hover-title {
+	font-family: var(--font-monospace);
+	color: var(--text-accent);
+	word-break: break-all;
+}
+
+.mf-hover-card.is-error .mf-hover-title {
+	color: var(--text-error);
+}
+
+.mf-hover-meta {
+	color: var(--text-faint);
+	white-space: nowrap;
+}
+
+.mf-hover-body {
+	margin-top: var(--size-4-1);
+	padding-top: var(--size-4-1);
+	border-top: 1px solid var(--background-modifier-border);
+}
+
+.mf-hover-msg {
+	color: var(--text-muted);
+	white-space: pre-wrap;
+	max-width: 400px;
+}
+
+.mf-hover-msg.is-error {
+	color: var(--text-error);
+}
+
+.mf-hover-values {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	column-gap: var(--size-4-2);
+	row-gap: 1px;
+}
+
+.mf-hover-row-idx {
+	color: var(--text-faint);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.mf-hover-value {
+	color: var(--text-normal);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 320px;
+}
+
+.mf-hover-value.is-number {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+
+.mf-hover-value.is-null,
+.mf-hover-value.is-more {
+	color: var(--text-faint);
+}
+
+.mf-hover-foot {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 1px;
+	margin-top: var(--size-4-1);
+	padding-top: var(--size-4-1);
+	border-top: 1px solid var(--background-modifier-border);
+	color: var(--text-faint);
+}
+
+.mf-hover-warn {
+	color: var(--text-warning);
+}
+
+.mf-hover-source {
+	font-family: var(--font-monospace);
+	text-align: start;
+	word-break: break-all;
+}
+
+.mf-hover-available {
+	margin-top: var(--size-4-1);
+	color: var(--text-faint);
+}
+
+.mf-hover-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-top: 2px;
+	max-width: 400px;
+}
+
+.mf-hover-chip {
+	font-family: var(--font-monospace);
+	color: var(--text-normal);
+	background-color: var(--background-secondary-alt);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	padding: 0 4px;
+}
+
+.mf-hover-more {
+	margin-top: 2px;
+	color: var(--text-faint);
+}
+
+.mf-hover-grid table {
+	margin: 0;
+	font-size: var(--font-ui-smaller);
+	border-collapse: collapse;
+}
+
+.mf-hover-grid th,
+.mf-hover-grid td {
+	padding: 1px var(--size-4-2);
+	border-bottom: 1px solid var(--background-modifier-border);
+	white-space: nowrap;
+	max-width: 120px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.mf-hover-grid tr:last-child td {
+	border-bottom: none;
+}
+
+.mf-hover-grid th {
+	color: var(--text-muted);
+	font-weight: var(--font-semibold);
+	text-align: start;
+}
+
+.mf-hover-grid td.is-number {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+
+.mf-hover-grid td.is-null {
+	color: var(--text-faint);
+	text-align: center;
+}
+
+/* Data source picker */
+
+.mf-data-suggest-item {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
+
+.mf-data-suggest-label {
+	font-family: var(--font-monospace);
+	color: var(--text-normal);
+}
+
+.mf-data-suggest-detail {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+/* Chart template gallery */
+
+.mf-template-gallery-modal {
+	width: min(960px, 94vw);
+	max-width: none;
+}
+
+.mf-template-gallery {
+	display: flex;
+	gap: var(--size-4-3);
+	height: min(70vh, 640px);
+	min-height: 380px;
+}
+
+.mf-gallery-list {
+	display: flex;
+	flex-direction: column;
+	flex: 0 0 240px;
+	gap: var(--size-4-1);
+	overflow-y: auto;
+	padding-right: var(--size-4-1);
+}
+
+.mf-gallery-group {
+	margin-top: var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+	color: var(--text-muted);
+}
+
+.mf-gallery-group:first-child {
+	margin-top: 0;
+}
+
+.mf-gallery-item {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	width: 100%;
+	height: auto;
+	padding: var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: transparent;
+	box-shadow: none;
+	text-align: start;
+	cursor: pointer;
+	/* Obsidian buttons default to nowrap; card text must wrap instead. */
+	white-space: normal;
+}
+
+.mf-gallery-item:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.mf-gallery-item.is-selected {
+	border-color: var(--interactive-accent);
+	background-color: var(--background-modifier-hover);
+}
+
+.mf-gallery-item-name {
+	max-width: 100%;
+	font-size: var(--font-ui-small);
+	color: var(--text-normal);
+	overflow-wrap: anywhere;
+}
+
+.mf-gallery-item-desc {
+	max-width: 100%;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	overflow-wrap: anywhere;
+}
+
+.mf-gallery-item-name,
+.mf-gallery-item-desc {
+	padding-right: var(--size-4-5);
+}
+
+.mf-gallery-item-delete {
+	position: absolute;
+	top: var(--size-4-1);
+	right: var(--size-4-1);
+	display: flex;
+	padding: 2px;
+	border-radius: var(--radius-s);
+	color: var(--text-faint);
+	opacity: 0;
+	cursor: pointer;
+}
+
+.mf-gallery-item:hover .mf-gallery-item-delete,
+.mf-gallery-item-delete:focus-visible {
+	opacity: 1;
+}
+
+.mf-gallery-item-delete:hover {
+	color: var(--text-error);
+	background-color: var(--background-modifier-hover);
+}
+
+.mf-gallery-detail {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.mf-gallery-detail-name {
+	font-size: var(--font-ui-medium);
+	color: var(--text-normal);
+}
+
+.mf-gallery-detail-desc {
+	margin-top: 2px;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
+.mf-gallery-preview {
+	flex: 1 1 0;
+	min-height: 0;
+	margin-top: var(--size-4-2);
+	padding: var(--size-4-2);
+	overflow: auto;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-primary);
+}
+
+.mf-gallery-preview .mf-render-handle {
+	display: none;
+}
+
+.mf-gallery-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-2);
+}
+
+.mf-gallery-hint {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+}
+
+@media (max-width: 720px) {
+	.mf-template-gallery {
+		flex-direction: column;
+		height: auto;
+		min-height: 0;
+	}
+
+	.mf-gallery-list {
+		flex: none;
+		max-height: 200px;
+	}
+
+	.mf-gallery-preview {
+		flex: none;
+		height: 40vh;
+		min-height: 220px;
+	}
+}
+
+
+

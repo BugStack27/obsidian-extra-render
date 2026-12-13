@@ -1,0 +1,9 @@
+{
+	"id": "content-extra-render",
+	"name": "Content Extra Render",
+	"version": "0.1.0",
+	"minAppVersion": "1.1.0",
+	"description": "Render echarts blocks as interactive charts, svg as safe diagrams, csv as sortable tables and qr as QR codes in reading view and live preview, with captions, resize and export.",
+	"author": "bugstack27",
+	"isDesktopOnly": false
+}

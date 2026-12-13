@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750" role="img" aria-label="内容块增强渲染 Content Extra Render">
+  <title>内容块增强渲染 · Content Extra Render</title>
+  <rect width="1200" height="750" fill="#F2EFE7"/>
+  <rect width="1200" height="10" fill="#161C1F"/>
+  <rect y="740" width="1200" height="10" fill="#161C1F"/>
+
+  <g font-family="'Cascadia Code','Cascadia Mono',Consolas,monospace" font-size="14" letter-spacing="2" fill="#8E9999">
+    <text x="64" y="78">bugstack27 · OBSIDIAN PLUGIN / TECH DOSSIER</text>
+    <text x="1136" y="78" text-anchor="end">OBS-ER-2026-12 · V0.1.0</text>
+  </g>
+  <line x1="64" y1="100" x2="1136" y2="100" stroke="#22282B" stroke-width="2"/>
+
+  <text x="64" y="176" font-family="'Cascadia Code','Cascadia Mono',Consolas,monospace" font-size="16" letter-spacing="4" fill="#A6402E">Obsidian 插件 · 内容块渲染</text>
+  <g font-family="'PingFang SC','HarmonyOS Sans SC','MiSans','Microsoft YaHei',sans-serif" font-size="47" font-weight="700" letter-spacing="2" fill="#161C1F">
+    <text x="64" y="278">内容块增强渲染</text>
+    <text x="64" y="335">Content Extra Render</text>
+  </g>
+  <g font-family="'PingFang SC','HarmonyOS Sans SC','MiSans','Microsoft YaHei',sans-serif" font-size="18" fill="#5D6A6D">
+    <text x="64" y="436">把 echarts、svg、csv、qr 代码块渲染成可交互图表、</text>
+    <text x="64" y="466">安全示意图、可排序表格与二维码，覆盖阅读视图与实时预览。</text>
+  </g>
+
+  <g font-family="'Cascadia Code','Cascadia Mono',Consolas,monospace" font-size="14" letter-spacing="1">
+    <rect x="64" y="504" width="101" height="32" rx="2" fill="#E4EBEC" stroke="#2B5B6C"/>
+    <text x="114.5" y="525" text-anchor="middle" fill="#2B5B6C">ECharts</text>
+    <rect x="177" y="504" width="63" height="32" rx="2" fill="#E4EBEC" stroke="#2B5B6C"/>
+    <text x="208.5" y="525" text-anchor="middle" fill="#2B5B6C">SVG</text>
+    <rect x="252" y="504" width="63" height="32" rx="2" fill="#E4EBEC" stroke="#2B5B6C"/>
+    <text x="283.5" y="525" text-anchor="middle" fill="#2B5B6C">CSV</text>
+    <rect x="327" y="504" width="54" height="32" rx="2" fill="#E4EBEC" stroke="#2B5B6C"/>
+    <text x="354" y="525" text-anchor="middle" fill="#2B5B6C">QR</text>
+  </g>
+
+  <rect x="650" y="140" width="486" height="404" fill="#FDFBF4" stroke="#161C1F" stroke-width="2"/>
+  <rect x="657" y="147" width="472" height="390" fill="none" stroke="#D8D2C3"/>
+  <text x="682" y="184" font-family="'Cascadia Code','Cascadia Mono',Consolas,monospace" font-size="12" letter-spacing="2.5" fill="#8E9999">内容速览 / HIGHLIGHTS</text>
+
+  <text x="682" y="255" font-family="'PingFang SC','HarmonyOS Sans SC','MiSans','Microsoft YaHei',sans-serif" font-size="27" font-weight="700" fill="#161C1F">ECharts 图表</text>
+  <text x="682" y="287" font-family="'PingFang SC','HarmonyOS Sans SC','MiSans','Microsoft YaHei',sans-serif" font-size="15" fill="#5D6A6D">交互式图表，JSON5 配置、外部数据与导出</text>
+  <text x="682" y="327" font-family="'PingFang SC','HarmonyOS Sans SC','MiSans','Microsoft YaHei',sans-serif" font-size="27" font-weight="700" fill="#161C1F">SVG / CSV</text>
+  <text x="682" y="359" font-family="'PingFang SC','HarmonyOS Sans SC','MiSans','Microsoft YaHei',sans-serif" font-size="15" fill="#5D6A6D">安全示意图、可排序数据表格</text>
+  <text x="682" y="399" font-family="'PingFang SC','HarmonyOS Sans SC','MiSans','Microsoft YaHei',sans-serif" font-size="27" font-weight="700" fill="#161C1F">QR 与排版</text>
+  <text x="682" y="431" font-family="'PingFang SC','HarmonyOS Sans SC','MiSans','Microsoft YaHei',sans-serif" font-size="15" fill="#5D6A6D">本地生成二维码，缩放、注脚、对齐</text>
+  <line x1="682" y1="462" x2="1104" y2="462" stroke="#D8D2C3"/>
+  <text x="682" y="492" font-family="'Cascadia Code','Cascadia Mono',Consolas,monospace" font-size="12" letter-spacing="1" fill="#8E9999">离线运行 · 无网络请求 · 中英双语</text>
+
+  <g font-family="'Cascadia Code','Cascadia Mono',Consolas,monospace" font-size="12" letter-spacing="2" fill="#8E9999">
+    <text x="64" y="690">作者 bugstack27 · 2026-12</text>
+    <text x="1136" y="690" text-anchor="end">v0.1.0</text>
+  </g>
+</svg>

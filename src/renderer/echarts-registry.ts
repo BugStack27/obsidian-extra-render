@@ -1,0 +1,88 @@
+/**
+ * Every chart and component this plugin registers. Kept in its own module so
+ * the SSR smoke check can reuse the exact same list without importing the
+ * browser renderer setup.
+ */
+
+import {
+	BarChart,
+	BoxplotChart,
+	CandlestickChart,
+	EffectScatterChart,
+	FunnelChart,
+	GaugeChart,
+	GraphChart,
+	HeatmapChart,
+	LineChart,
+	LinesChart,
+	PieChart,
+	RadarChart,
+	SankeyChart,
+	ScatterChart,
+	SunburstChart,
+	TreeChart,
+	TreemapChart,
+} from 'echarts/charts';
+import {
+	AxisPointerComponent,
+	BrushComponent,
+	CalendarComponent,
+	DataZoomComponent,
+	DatasetComponent,
+	GeoComponent,
+	GraphicComponent,
+	GridComponent,
+	LegendComponent,
+	MarkAreaComponent,
+	MarkLineComponent,
+	MarkPointComponent,
+	PolarComponent,
+	TimelineComponent,
+	TitleComponent,
+	ToolboxComponent,
+	TooltipComponent,
+	TransformComponent,
+	VisualMapComponent,
+} from 'echarts/components';
+
+export const ECHARTS_CHARTS = [
+	BarChart,
+	BoxplotChart,
+	CandlestickChart,
+	EffectScatterChart,
+	FunnelChart,
+	GaugeChart,
+	GraphChart,
+	HeatmapChart,
+	LineChart,
+	LinesChart,
+	PieChart,
+	RadarChart,
+	SankeyChart,
+	ScatterChart,
+	SunburstChart,
+	TreeChart,
+	TreemapChart,
+];
+
+export const ECHARTS_COMPONENTS = [
+	AxisPointerComponent,
+	BrushComponent,
+	CalendarComponent,
+	DataZoomComponent,
+	DatasetComponent,
+	GeoComponent,
+	GraphicComponent,
+	GridComponent,
+	LegendComponent,
+	MarkAreaComponent,
+	MarkLineComponent,
+	MarkPointComponent,
+	PolarComponent,
+	TimelineComponent,
+	TitleComponent,
+	ToolboxComponent,
+	TooltipComponent,
+	TransformComponent,
+	VisualMapComponent,
+];
