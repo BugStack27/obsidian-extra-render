@@ -37,6 +37,8 @@ export interface BlockActionsContext {
 	createChart?: () => void;
 	/** Removes the whole fenced block; the host reports success or failure. */
 	deleteBlock: () => void;
+	/** Copies the whole fenced block, then removes it once copied. */
+	cutBlock: () => void;
 }
 
 const ALIGN_ITEMS: { value: BlockAlign; key: MessageKey; icon: string }[] = [
@@ -180,6 +182,12 @@ function buildMenu(ctx: BlockActionsContext): Menu {
 		addSubmenuItem(item, t('menu.copyExport'), 'copy', (sub) =>
 			addCopyExportItems(sub, ctx),
 		),
+	);
+	menu.addItem((item) =>
+		item
+			.setTitle(t('menu.cutBlock'))
+			.setIcon('scissors')
+			.onClick(() => ctx.cutBlock()),
 	);
 
 	menu.addSeparator();

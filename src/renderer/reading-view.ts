@@ -9,7 +9,11 @@ import {
 import { createBlock } from './create-block';
 import type { FenceBlock, RenderDefaults } from './fence-block';
 import { fenceLanguage, type BlockLanguage } from './languages';
-import { findClosingFenceLine, findFenceLines } from '../live-preview/fence-locate';
+import {
+	findClosingFenceLine,
+	findFenceLines,
+	readFenceBlock,
+} from '../live-preview/fence-locate';
 import { looksLikeSvg } from '../svg/prepare-svg';
 import { addBlockActions } from '../ui/block-actions';
 import { LightboxModal } from '../ui/lightbox-modal';
@@ -158,15 +162,52 @@ class FenceBlockChild extends MarkdownRenderChild {
 					onInsert: (kind, table) => void this.insertCsvChart(kind, table),
 				}),
 			deleteBlock: () => void this.deleteBlock(),
+			cutBlock: () => void this.cutBlock(),
 		});
 	}
 
 	/** Removes the whole fenced block, preferring the editor when it is live. */
 	private async deleteBlock(): Promise<void> {
+		if (await this.removeBlock()) {
+			new Notice(t('notice.blockDeleted'));
+		}
+	}
+
+	/** Copies the whole fenced block, then removes it once the copy succeeded. */
+	private async cutBlock(): Promise<void> {
 		const section = this.ctx.getSectionInfo(this.containerEl);
 		if (!section) {
 			new Notice(t('notice.couldNotLocateBlock'));
 			return;
+		}
+		const lines = section.text.split('\n');
+		const first = section.lineStart;
+		if (!findFenceLines(lines, this.language, this.source).includes(first)) {
+			new Notice(t('notice.blockMoved'));
+			return;
+		}
+		const block = readFenceBlock(lines, first);
+		if (block === null) {
+			new Notice(t('notice.couldNotLocateBlock'));
+			return;
+		}
+		try {
+			await navigator.clipboard.writeText(block);
+		} catch {
+			new Notice(t('notice.cutCopyFailed'));
+			return;
+		}
+		if (await this.removeBlock()) {
+			new Notice(t('notice.blockCut'));
+		}
+	}
+
+	/** Deletes the block and reports whether it was removed. */
+	private async removeBlock(): Promise<boolean> {
+		const section = this.ctx.getSectionInfo(this.containerEl);
+		if (!section) {
+			new Notice(t('notice.couldNotLocateBlock'));
+			return false;
 		}
 		const first = section.lineStart;
 		const last = section.lineEnd;
@@ -185,21 +226,20 @@ class FenceBlockChild extends MarkdownRenderChild {
 			const fence = /^\s*`{3,}\s*(.*)$/.exec(editor.getLine(first));
 			if (!fence || fenceLanguage((fence[1] ?? '').trim()) !== this.language) {
 				new Notice(t('notice.blockMoved'));
-				return;
+				return false;
 			}
 			const to =
 				last + 1 < editor.lineCount()
 					? { line: last + 1, ch: 0 }
 					: { line: last, ch: editor.getLine(last).length };
 			editor.replaceRange('', { line: first, ch: 0 }, to);
-			new Notice(t('notice.blockDeleted'));
-			return;
+			return true;
 		}
 
 		const file = this.app.vault.getAbstractFileByPath(this.ctx.sourcePath);
 		if (!(file instanceof TFile)) {
 			new Notice(t('notice.couldNotResolveFile'));
-			return;
+			return false;
 		}
 		let removed = false;
 		await this.app.vault.process(file, (content) => {
@@ -211,9 +251,10 @@ class FenceBlockChild extends MarkdownRenderChild {
 			lines.splice(first, Math.min(last, lines.length - 1) - first + 1);
 			return lines.join('\n');
 		});
-		new Notice(
-			removed ? t('notice.blockDeleted') : t('notice.blockMoved'),
-		);
+		if (!removed) {
+			new Notice(t('notice.blockMoved'));
+		}
+		return removed;
 	}
 
 	/**

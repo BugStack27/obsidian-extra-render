@@ -22,7 +22,11 @@ import {
 	type FenceParams,
 	type FenceParamsPatch,
 } from '../utils/fence-params';
-import { findBlockLine, findClosingFenceLine } from './fence-locate';
+import {
+	findBlockLine,
+	findClosingFenceLine,
+	readFenceBlock,
+} from './fence-locate';
 
 export interface WidgetContext {
 	app: App;
@@ -217,6 +221,14 @@ export class FenceWidget extends WidgetType {
 						: t('notice.couldNotLocateBlock'),
 				);
 			},
+			cutBlock: () => {
+				void cutBlockAt(
+					view,
+					this.language,
+					this.source,
+					this.ctx.approxPos,
+				);
+			},
 		});
 
 		el.addEventListener('click', (ev) => {
@@ -368,6 +380,34 @@ function insertCsvChart(
 		selection: { anchor: anchor.to + insert.length },
 	});
 	return true;
+}
+
+/** Copies the whole fenced block, then removes it once the copy succeeded. */
+async function cutBlockAt(
+	view: EditorView,
+	language: BlockLanguage,
+	source: string,
+	approxPos: number,
+): Promise<void> {
+	const lineIndex = findBlockLine(view, language, source, approxPos);
+	const lines = view.state.doc.toString().split('\n');
+	const block = lineIndex === null ? null : readFenceBlock(lines, lineIndex);
+	if (block === null) {
+		new Notice(t('notice.couldNotLocateBlock'));
+		return;
+	}
+	try {
+		await navigator.clipboard.writeText(block);
+	} catch {
+		new Notice(t('notice.cutCopyFailed'));
+		return;
+	}
+	if (!view.dom.isConnected) {
+		new Notice(t('notice.blockMoved'));
+		return;
+	}
+	const removed = deleteBlockAt(view, language, source, approxPos);
+	new Notice(removed ? t('notice.blockCut') : t('notice.blockMoved'));
 }
 
 /** Removes the whole fenced block from the document; false when it moved. */

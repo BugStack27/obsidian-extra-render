@@ -271,6 +271,7 @@ Hover a rendered block and click **⋯** in the top-left corner. The menu acts o
   - **Export image…** — Opens the export dialog: format (PNG, or SVG for `svg` and `qr` blocks), background, scale (1x/2x/3x) and destination (download, save next to the note, or clipboard).
   - **Copy SVG source** — Copies the sanitized SVG document, ready for Figma or another editor (svg and qr blocks).
   - **Save as template…** — echarts blocks without a `data=` source only; see Personal templates.
+- **Cut block** — Puts the whole fenced block (fence line with its params, body and closing fence) on the clipboard and removes it from the note, so the identical block can be pasted anywhere else. If the clipboard refuses the copy, the block stays in place.
 - **Delete block…** — Removes the whole fenced block, source included, after a confirmation.
 
 ### Exported images and the theme

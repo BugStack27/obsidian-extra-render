@@ -1,7 +1,7 @@
 import { syntaxTree } from '@codemirror/language';
 import type { SyntaxNode } from '@lezer/common';
 import type { EditorView } from '@codemirror/view';
-import { fenceLanguage, type BlockLanguage } from '../renderer/languages';
+import { fenceLanguage, type BlockLanguage } from '../renderer/languages.ts';
 
 /** A fenced block located in the editor's syntax tree. */
 export interface FenceLocation {
@@ -167,6 +167,25 @@ export function findClosingFenceLine(
 		}
 	}
 	return null;
+}
+
+/**
+ * Returns the whole fenced block at `openIndex` — opening fence line through
+ * closing fence line — so a cut keeps the fence language and params. Returns
+ * null when the fence never closes.
+ */
+export function readFenceBlock(
+	lines: readonly string[],
+	openIndex: number,
+): string | null {
+	const closing = findClosingFenceLine(lines, openIndex);
+	if (closing === null) {
+		return null;
+	}
+	return lines
+		.slice(openIndex, closing + 1)
+		.map(stripCr)
+		.join('\n');
 }
 
 /**

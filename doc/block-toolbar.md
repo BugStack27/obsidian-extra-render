@@ -281,6 +281,28 @@ complete: true
 - **边界**：阅读视图的文件删除不可撤销（已由确认弹窗兜底）；删除后实时预览由 CM 事务自然移除 widget。
 - **状态**：✅ 已完成（`npm run build` / `npm run lint` exit 0；运行期交互需用户重载插件自测）
 
+### 21. 剪切块（2026-12-17 追加）
+
+| 属性 | 值 |
+|------|-----|
+| **目标** | 在块操作菜单**顶层**（`Copy & export` 与 `Delete block…` 之间）新增 `Cut block`（中文 `剪切块`，剪刀图标）：一键把整个围栏代码块（围栏行含参数、正文、闭合围栏）写入剪贴板，写入成功后再删除原位置的整个围栏块；用户随后直接粘贴（Ctrl/⌘+V）即可在别处还原同样的渲染块。剪贴板写入失败时不删除原块 |
+| **涉及文件** | src/ui/block-actions.ts、src/renderer/reading-view.ts、src/live-preview/widget.ts、src/live-preview/fence-locate.ts、src/i18n.ts、scripts/check-cut-block.mjs（新增）、README.md |
+| **可观察行为** | 任意渲染块的 ⋯ → 剪切块（一级菜单项）：原围栏块从笔记消失，剪贴板文本为从原围栏行（含 width/align/caption/data= 等参数）到闭合围栏的完整代码块；在别处粘贴后重新渲染为同参数块。剪贴板被拒时提示「复制代码块失败，原内容未删除。」且原块保持不动 |
+| **验证层级** | A 纯逻辑探针（`planFenceCut` 剪贴板文本与删除区间、粘贴还原）+ D 用户人工验收（菜单点击、系统剪贴板、两种视图） |
+| **验证入口** | `node scripts/check-cut-block.mjs` 输出 PASS；`npm run build` 与 `npm run lint` exit 0 |
+| **反事实要求** | n/a（新功能） |
+| **不够格的情形** | 未断言剪贴板文本包含带参数的原始围栏行；或剪贴板写入失败时仍删除了原块 |
+| **依赖** | 无（复用 `deleteBlock` 的删除路径） |
+
+- **状态**：✅ 已完成（2026-12-17）
+- **变更文件**：`src/ui/block-actions.ts`（`BlockActionsContext.cutBlock`、顶层菜单项 `Cut block`）、`src/live-preview/fence-locate.ts`（`readFenceBlock`）、`src/renderer/reading-view.ts`（`cutBlock`，并由 `deleteBlock` 提取 `removeBlock` 复用）、`src/live-preview/widget.ts`（`cutBlockAt`）、`src/i18n.ts`、`scripts/check-cut-block.mjs`（新增）、`README.md`
+- **反馈处理**：初版把剪切放在「复制与导出」子菜单，用户打回「剪切隐藏在复制里面，很隐晦，设置为一级菜单」→ 已移到顶层（`Copy & export` 之后、分隔线与 `Delete block…` 之前），同步更新 README、案例笔记与本记录
+- **验证证据**：`node scripts/check-cut-block.mjs` → 首行 `PASS`、`OK: 12 cut-block checks`；`npm run build`、`npm run lint` exit 0；项目原有 9 个 `scripts/check-*.mjs` 全部 OK
+- **反事实对照**：n/a（新功能）
+- **审查方式**：主 Agent 自审（L1，未启动独立审查）
+- **已知妥协**：运行期交互（菜单点击、系统剪贴板、两种视图下的删除与撤销）未自动化验证，需用户重载插件人工验收；阅读视图非源码路径的 `vault.process` 删除不可撤销，但剪贴板保留整块可粘贴还原 ｜ 触发条件：用户反馈剪切后无法粘贴还原时回头排查
+- **完成时间**：2026-12-17
+
 ### 遗留事项1. **未做运行期验证**：交付按惯例停在「build + lint 通过、`main.js` 已更新」，实际交互（菜单定位、导出图片观感、附件插入位置）需用户重载插件后自测。
 2. **左上角按钮仍可能压住 echarts 标题**：位置与尺寸沿用了此前定稿的 `top/left: 2px; 24×24`（更早的「角标悬出块外」方案因实时预览的 `contain: paint` 裁切已被否决），本次未改动该决策。
 3. **路径写死为笔记同目录**：若后续愿意把 `minAppVersion` 提到 1.5.7，可换回 `getAvailablePathForAttachment` 以尊重附件目录设置。
