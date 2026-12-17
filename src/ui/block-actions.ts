@@ -29,6 +29,8 @@ export interface BlockActionsContext {
 	persist: (patch: FenceParamsPatch) => void;
 	/** Inserts a wiki link below the block; false when that was not possible. */
 	insertBelow: (markdown: string) => Promise<boolean>;
+	/** Replaces the whole fenced block with markdown; false when it moved. */
+	replaceBlock: (markdown: string) => Promise<boolean>;
 	/** Note path, so saved images land next to it. */
 	sourcePath?: string;
 	openEditor: () => void;
@@ -183,6 +185,15 @@ function buildMenu(ctx: BlockActionsContext): Menu {
 			addCopyExportItems(sub, ctx),
 		),
 	);
+	// A table has no image, so replacing it with one is never offered.
+	if (ctx.language !== 'csv') {
+		menu.addItem((item) =>
+			item
+				.setTitle(t('menu.replaceWithImage'))
+				.setIcon('image')
+				.onClick(() => openExportDialog(ctx, 'replace')),
+		);
+	}
 	menu.addItem((item) =>
 		item
 			.setTitle(t('menu.cutBlock'))
@@ -421,6 +432,7 @@ function openExportDialog(
 		block: ctx.block,
 		destination,
 		insertBelow: ctx.insertBelow,
+		replaceBlock: ctx.replaceBlock,
 		sourcePath: ctx.sourcePath,
 	}).open();
 }

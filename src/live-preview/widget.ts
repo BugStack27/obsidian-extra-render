@@ -184,6 +184,16 @@ export class FenceWidget extends WidgetType {
 						markdown,
 					),
 				),
+			replaceBlock: (markdown) =>
+				Promise.resolve(
+					replaceBlockAt(
+						view,
+						this.language,
+						this.source,
+						this.ctx.approxPos,
+						markdown,
+					),
+				),
 			openEditor,
 			openLightbox,
 			createChart: () =>
@@ -408,6 +418,36 @@ async function cutBlockAt(
 	}
 	const removed = deleteBlockAt(view, language, source, approxPos);
 	new Notice(removed ? t('notice.blockCut') : t('notice.blockMoved'));
+}
+
+/** Replaces the whole fenced block (fence lines included) with `markdown`. */
+function replaceBlockAt(
+	view: EditorView,
+	language: BlockLanguage,
+	source: string,
+	approxPos: number,
+	markdown: string,
+): boolean {
+	const lineIndex = findBlockLine(view, language, source, approxPos);
+	if (lineIndex === null) {
+		return false;
+	}
+	const lines = view.state.doc.toString().split('\n');
+	const closingIndex = findClosingFenceLine(lines, lineIndex);
+	if (closingIndex === null) {
+		return false;
+	}
+	const doc = view.state.doc;
+	const from = doc.line(lineIndex + 1).from;
+	const to = doc.line(closingIndex + 1).to;
+	if (to <= from) {
+		return false;
+	}
+	view.dispatch({
+		changes: { from, to, insert: markdown },
+		selection: { anchor: from + markdown.length },
+	});
+	return true;
 }
 
 /** Removes the whole fenced block from the document; false when it moved. */

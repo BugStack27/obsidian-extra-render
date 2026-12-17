@@ -16,6 +16,8 @@ export interface EChartsSettings {
 	hideBlockFrame: boolean;
 	/** Charts saved from blocks; managed from the template gallery. */
 	userTemplates: UserTemplate[];
+	/** Block metadata for pasted images that cannot carry a PNG text chunk. */
+	restoreMeta: Record<string, string>;
 }
 
 /** The value of each setting until the user changes it. */
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: EChartsSettings = {
 	adaptSvgColors: true,
 	hideBlockFrame: true,
 	userTemplates: [],
+	restoreMeta: {},
 };
 
 /** The plugin's tab in the Obsidian settings window. */

@@ -1,4 +1,5 @@
-import { App, Modal, Notice, Setting, TFile } from 'obsidian';
+import { App, Modal, Notice, Setting } from 'obsidian';
+import type { DropdownComponent } from 'obsidian';
 import type { FenceBlock } from '../renderer/fence-block';
 import type { BlockLanguage } from '../renderer/languages';
 import {
@@ -8,10 +9,21 @@ import {
 	type ExportBackground,
 } from '../export/image-export';
 import { writePngText } from '../export/png-meta';
+import {
+	BLOCK_META_KEYWORD,
+	buildBlockMeta,
+	embedLink,
+} from '../export/block-meta';
+import { resolveAttachmentPath } from '../export/attachment-path';
+import { rememberCopiedImage } from '../restore/copied-images';
 import { t, type MessageKey } from '../i18n';
 
 /** Where an exported image ends up. */
-export type ExportDestination = 'download' | 'attachment' | 'clipboard';
+export type ExportDestination =
+	| 'download'
+	| 'attachment'
+	| 'clipboard'
+	| 'replace';
 
 export interface ExportModalOptions {
 	app: App;
@@ -21,6 +33,8 @@ export interface ExportModalOptions {
 	destination: ExportDestination;
 	/** Inserts the wiki link below the block; resolves false when it failed. */
 	insertBelow: (markdown: string) => Promise<boolean>;
+	/** Replaces the whole block with the image link; false when it moved. */
+	replaceBlock: (markdown: string) => Promise<boolean>;
 	/** Note the image belongs to; decides the folder it is saved in. */
 	sourcePath?: string;
 }
@@ -45,6 +59,8 @@ export class ExportModal extends Modal {
 	private background: ExportBackground = 'white';
 	private pixelRatio = 2;
 	private destination: ExportDestination;
+	private formatSetting: Setting | null = null;
+	private formatDropdown: DropdownComponent | null = null;
 	private backgroundSetting: Setting | null = null;
 	private ratioSetting: Setting | null = null;
 	private exportButton: HTMLButtonElement | null = null;
@@ -66,10 +82,11 @@ export class ExportModal extends Modal {
 		});
 
 		if (hasSvgSource(this.options.language)) {
-			new Setting(this.contentEl)
+			this.formatSetting = new Setting(this.contentEl)
 				.setName(t('export.format'))
 				.setDesc(t('export.formatDesc'))
-				.addDropdown((dropdown) =>
+				.addDropdown((dropdown) => {
+					this.formatDropdown = dropdown;
 					dropdown
 						.addOption('png', 'PNG')
 						.addOption('svg', 'SVG')
@@ -77,8 +94,8 @@ export class ExportModal extends Modal {
 						.onChange((value) => {
 							this.format = value === 'svg' ? 'svg' : 'png';
 							this.syncControls();
-						}),
-				);
+						});
+				});
 		}
 
 		this.backgroundSetting = new Setting(this.contentEl)
@@ -113,9 +130,11 @@ export class ExportModal extends Modal {
 					.addOption('download', t('export.toDownload'))
 					.addOption('attachment', t('export.toAttachment'))
 					.addOption('clipboard', t('export.toClipboard'))
+					.addOption('replace', t('export.toReplace'))
 					.setValue(this.destination)
 					.onChange((value) => {
 						this.destination = normalizeDestination(value);
+						this.syncControls();
 					}),
 			);
 
@@ -132,15 +151,28 @@ export class ExportModal extends Modal {
 	}
 
 	onClose(): void {
+		this.formatSetting = null;
+		this.formatDropdown = null;
 		this.backgroundSetting = null;
 		this.ratioSetting = null;
 		this.exportButton = null;
 		this.contentEl.empty();
 	}
 
-	/** SVG has no background or scale, so both rows hide in that mode. */
+	/**
+	 * SVG has no background or scale, so both rows hide in that mode. Replacing
+	 * the block in place needs the PNG text chunk, so it forces PNG.
+	 */
 	private syncControls(): void {
+		const isReplace = this.destination === 'replace';
+		if (isReplace && this.format !== 'png') {
+			this.format = 'png';
+			this.formatDropdown?.setValue('png');
+		}
 		const isPng = this.format === 'png';
+		if (this.formatSetting) {
+			this.formatSetting.settingEl.hidden = isReplace;
+		}
 		if (this.backgroundSetting) {
 			this.backgroundSetting.settingEl.hidden = !isPng;
 		}
@@ -196,7 +228,12 @@ export class ExportModal extends Modal {
 		}
 		const filename = exportFileName(this.options.language, 'png');
 		if (this.destination === 'clipboard') {
-			const copied = await copyPngToClipboard(blob);
+			const tagged = await this.withSource(blob);
+			const copied = await copyPngToClipboard(tagged);
+			if (copied) {
+				// Lets a pasted copy be restored even when the paste is re-encoded.
+				await rememberCopiedImage(this.blockMetaPayload(), tagged);
+			}
 			new Notice(
 				copied ? t('notice.imageCopied') : t('notice.clipboardRefused'),
 			);
@@ -205,30 +242,24 @@ export class ExportModal extends Modal {
 		await this.deliver(filename, await this.withSource(blob));
 	}
 
+	private blockMetaPayload(): string {
+		return buildBlockMeta(
+			this.options.language,
+			this.options.block.currentParams,
+			this.options.block.sourceCode,
+		);
+	}
+
 	/**
-	 * Stores the fence source in the PNG itself, so an exported chart can be
-	 * traced back and, later, reconstructed. Skipped for the clipboard to keep
-	 * pasted images small.
+	 * Stores the fence source and all params in the PNG itself, so an exported
+	 * chart can be traced back and rebuilt as a code block.
 	 */
 	private async withSource(blob: Blob): Promise<Blob> {
 		try {
-			const params = this.options.block.currentParams;
-			const payload = JSON.stringify({
-				v: 1,
-				generator: 'content-extra-render',
-				language: this.options.language,
-				params: {
-					width: params.width ?? null,
-					height: params.height ?? null,
-					align: params.align,
-					caption: params.caption,
-					lockRatio: params.lockRatio,
-				},
-				source: this.options.block.sourceCode,
-			});
+			const payload = this.blockMetaPayload();
 			const tagged = writePngText(
 				await blob.arrayBuffer(),
-				'content-extra-render',
+				BLOCK_META_KEYWORD,
 				payload,
 			);
 			return new Blob([tagged], { type: 'image/png' });
@@ -245,9 +276,24 @@ export class ExportModal extends Modal {
 		}
 
 		const { app } = this.options;
-		const path = await this.resolvePath(filename);
+		const path = await resolveAttachmentPath(
+			app,
+			filename,
+			this.options.sourcePath,
+		);
 		const buffer = await blob.arrayBuffer();
 		await app.vault.createBinary(path, buffer);
+
+		if (this.destination === 'replace') {
+			const embed = this.replaceEmbed(path);
+			const replaced = await this.options.replaceBlock(embed);
+			new Notice(
+				replaced
+					? t('notice.replacedWithImage', { path })
+					: t('notice.blockMoved'),
+			);
+			return;
+		}
 
 		const linked = await this.options.insertBelow(`![[${path}]]`);
 		if (linked) {
@@ -263,32 +309,15 @@ export class ExportModal extends Modal {
 	}
 
 	/**
-	 * Saves next to the note, so the link resolves without depending on the
-	 * vault's attachment-folder setting. Collisions get a numeric suffix.
+	 * A higher pixel ratio makes the PNG larger than the block on screen; the
+	 * width alias keeps the note layout unchanged. At 1x the natural size
+	 * already matches, so the link stays plain for publishing plugins.
 	 */
-	private resolvePath(filename: string): Promise<string> {
-		const { app, sourcePath } = this.options;
-		const note = sourcePath
-			? app.vault.getAbstractFileByPath(sourcePath)
-			: app.workspace.getActiveFile();
-		const folder =
-			note instanceof TFile && note.parent ? note.parent.path : '';
-		const prefix = folder === '' || folder === '/' ? '' : `${folder}/`;
-
-		const direct = `${prefix}${filename}`;
-		if (!app.vault.getAbstractFileByPath(direct)) {
-			return Promise.resolve(direct);
+	private replaceEmbed(path: string): string {
+		if (this.pixelRatio <= 1) {
+			return embedLink(path);
 		}
-		const dot = filename.lastIndexOf('.');
-		const stem = dot > 0 ? filename.slice(0, dot) : filename;
-		const extension = dot > 0 ? filename.slice(dot) : '';
-		for (let index = 1; index < 1000; index++) {
-			const candidate = `${prefix}${stem} ${index}${extension}`;
-			if (!app.vault.getAbstractFileByPath(candidate)) {
-				return Promise.resolve(candidate);
-			}
-		}
-		return Promise.resolve(direct);
+		return embedLink(path, this.options.block.frameEl.clientWidth);
 	}
 }
 
@@ -305,7 +334,12 @@ function normalizeBackground(value: string): ExportBackground {
 }
 
 function normalizeDestination(value: string): ExportDestination {
-	if (value === 'download' || value === 'attachment' || value === 'clipboard') {
+	if (
+		value === 'download' ||
+		value === 'attachment' ||
+		value === 'clipboard' ||
+		value === 'replace'
+	) {
 		return value;
 	}
 	return 'download';

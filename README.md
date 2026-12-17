@@ -268,9 +268,10 @@ Hover a rendered block and click **⋯** in the top-left corner. The menu acts o
 - **Copy & export**
   - **Copy source** — Puts the block body on the clipboard.
   - **Copy image…** — Renders the block to PNG and puts it on the clipboard. Opens the export dialog so the background can be chosen. Not offered for csv blocks, which have no image.
-  - **Export image…** — Opens the export dialog: format (PNG, or SVG for `svg` and `qr` blocks), background, scale (1x/2x/3x) and destination (download, save next to the note, or clipboard).
+  - **Export image…** — Opens the export dialog: format (PNG, or SVG for `svg` and `qr` blocks), background, scale (1x/2x/3x) and destination (download, save to attachments, replace block in place, or clipboard).
   - **Copy SVG source** — Copies the sanitized SVG document, ready for Figma or another editor (svg and qr blocks).
   - **Save as template…** — echarts blocks without a `data=` source only; see Personal templates.
+- **Replace with image…** — Opens the export dialog with **Replace block in place** selected: saves a PNG (metadata included) and swaps the whole code block for an image link at the same spot. See "Replace with image and restore" below.
 - **Cut block** — Puts the whole fenced block (fence line with its params, body and closing fence) on the clipboard and removes it from the note, so the identical block can be pasted anywhere else. If the clipboard refuses the copy, the block stays in place.
 - **Delete block…** — Removes the whole fenced block, source included, after a confirmation.
 
@@ -282,9 +283,22 @@ The export background is chosen per export, and it decides the theme used to ren
 - **Transparent** — no background fill; text keeps the colors of the active theme.
 - **Match theme** — the note's own background color, i.e. what you see on screen.
 
-Images exported with **Save next to the note** are written to the note's folder (`example.png`, `example 1.png`, …) and a `![[example.png]]` link is inserted right below the block. If the note cannot be edited at that moment, the link is copied to the clipboard instead.
+Images exported with **Save to attachments** or **Replace block in place** are saved where Obsidian's **Default location for new attachments** setting points (on Obsidian 1.5.7+; older versions save next to the note as `example.png`, `example 1.png`, …). **Save to attachments** inserts a `![[example.png]]` link right below the block; if the note cannot be edited at that moment, the link is copied to the clipboard instead.
 
-Downloaded and saved PNGs also carry the fence source and params in an `iTXt` chunk (`content-extra-render`), so the image stays self-describing and can be traced back to its code. Viewers ignore the chunk; images copied to the clipboard are left untagged to keep them small.
+Downloaded and saved PNGs also carry the fence language, source and all params (`width`, `height`, `align`, `caption`, `ratio=lock`, `grid`, `legend`, `labels`, `zoom`, `data`) in an `iTXt` chunk (`content-extra-render`), so the image stays self-describing and can be rebuilt into a code block. Viewers ignore the chunk; images copied to the clipboard carry the same metadata too, so a pasted copy can still be restored.
+
+### Replace with image and restore
+
+Publishing plugins often understand images but not rendered code blocks. **Replace with image…** in the **⋯** menu (not offered for csv blocks) opens the export dialog with **Replace block in place** selected:
+
+- Only PNG is offered for this destination, because the PNG text chunk carries the code that makes restoring possible.
+- On **Export**, the image is saved according to Obsidian's attachment folder setting and the whole fenced block is replaced in place by `![[path]]`. At 2x/3x the embed gets a width alias (`![[path|600]]`) so the note keeps the block's on-screen size; at 1x the link stays plain.
+- In live preview the replacement is an ordinary editor change, so **Ctrl/⌘+Z** undoes it.
+- The block's caption, `data=` source and layout switches are not shown next to the image; they live in its metadata and come back on restore.
+
+To turn an image back into a code block, right-click the embedded image in a note (reading view or live preview) and choose **Restore code block**. The item is added to the menu already shown for the image instead of opening a second one: in live preview Obsidian's native editor menu gets the item next to its usual entries (`editor-menu`), and image menus built through Obsidian's link context menu — such as the gogoga-image plugin's image menu — receive it through the `file-menu` event; only in a bare reading view with no other menu handler does the plugin open Obsidian's per-event menu itself (`Menu.forEvent`). It only appears on images that carry block metadata; ordinary images are untouched. The image link is replaced in place by the original fenced block, and the image file is moved to Obsidian's trash according to your **Deleted files** setting. If the same image is still embedded elsewhere in the vault, the file is kept and a notice says so. Images exported before the metadata carried `data=` and layout switches still restore, with those fields at their defaults.
+
+**Copy image…** also embeds the metadata in the clipboard PNG. A block image pasted back into a note can be restored even when another plugin re-encodes the paste (for example gogoga-image compresses pasted images to WebP): the plugin matches the pasted clipboard bytes against the recently copied block, writes the metadata into the new PNG when possible, and keeps a sidecar record in the plugin's `data.json` for formats that cannot carry the PNG text chunk (such as WebP). The sidecar entry follows renames and is removed when the image is deleted.
 
 ## Split editor
 
@@ -342,7 +356,7 @@ The plugin works fully offline:
 - No script execution: the echarts block body is parsed with JSON5, never `eval`/`Function`. This means JavaScript-only features such as `formatter` functions are not supported — use the string form (e.g. `formatter: '{b}: {c}'`) where ECharts allows it.
 - `data=` sources are read-only, and only from inside the vault: absolute paths, `..` and remote addresses are refused. CSV/TSV files are read as text and parsed as data; a Markdown table is read from the note source, never from the rendered DOM.
 - `svg` blocks are sanitized before rendering: `<script>`, `foreignObject`, SMIL animation, HTML elements smuggled through `title`/`desc`, `on*` event attributes, remote-fetch attributes (`src`, `srcset`, `ping`, …), non-local `href`/`xlink:href` (only `#id` references survive), `xml:base`, `@import`, `image-set` and external `url()` in styles are stripped. Stylesheet rules are scoped to their diagram (`@media`/`@supports` are kept, scoped too); `@font-face`/`@keyframes` are dropped. A diagram cannot execute code or load remote resources.
-- The only note edits happen when you drag-resize a block, change its alignment, size or display switches from the **⋯** menu (the fence line of that block is updated), add a caption, insert a chart from a table (the table gains a block id and a chart block follows it), save an exported image (a line is inserted below the block), or edit a block source in the split editor (the fence body of that block is rewritten). Settings and personal templates are saved to the plugin's own `data.json`.
+- The only note edits happen when you drag-resize a block, change its alignment, size or display switches from the **⋯** menu (the fence line of that block is updated), add a caption, insert a chart from a table (the table gains a block id and a chart block follows it), save an exported image (a line is inserted below the block), replace a block with an image (the fenced block becomes an image link), restore an image to a code block (that image link becomes a fenced block again), or edit a block source in the split editor (the fence body of that block is rewritten). Settings, personal templates and sidecar metadata for pasted non-PNG images are saved to the plugin's own `data.json`.
 - `csv` blocks are read as data only; sorting never rewrites the source. `qr` codes are generated locally by a bundled library; the encoded text is not sent anywhere.
 - Personal templates never leave the vault; they are local entries in `data.json`.
 - Clipboard and download actions only run when you pick them from the menu; nothing is written anywhere else.

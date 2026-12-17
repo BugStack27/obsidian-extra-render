@@ -305,6 +305,6 @@ complete: true
 
 ### 遗留事项1. **未做运行期验证**：交付按惯例停在「build + lint 通过、`main.js` 已更新」，实际交互（菜单定位、导出图片观感、附件插入位置）需用户重载插件后自测。
 2. **左上角按钮仍可能压住 echarts 标题**：位置与尺寸沿用了此前定稿的 `top/left: 2px; 24×24`（更早的「角标悬出块外」方案因实时预览的 `contain: paint` 裁切已被否决），本次未改动该决策。
-3. **路径写死为笔记同目录**：若后续愿意把 `minAppVersion` 提到 1.5.7，可换回 `getAvailablePathForAttachment` 以尊重附件目录设置。
+3. ~~**路径写死为笔记同目录**~~：已在 [replace-with-image](replace-with-image.md) 中解决——导出/原地替换在 Obsidian ≥ 1.5.7 用 `requireApiVersion` 守卫调用 `getAvailablePathForAttachment` 跟随附件目录设置，旧版本回退笔记同目录。
 
 

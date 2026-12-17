@@ -149,6 +149,7 @@ class FenceBlockChild extends MarkdownRenderChild {
 			block,
 			persist: (patch) => this.persistPatch(patch),
 			insertBelow: (markdown) => this.insertBelow(markdown),
+			replaceBlock: (markdown) => this.replaceBlock(markdown),
 			sourcePath: this.ctx.sourcePath,
 			openEditor: () => this.openEditor(),
 			openLightbox: () => this.openLightbox(),
@@ -171,6 +172,57 @@ class FenceBlockChild extends MarkdownRenderChild {
 		if (await this.removeBlock()) {
 			new Notice(t('notice.blockDeleted'));
 		}
+	}
+
+	/** Replaces the whole fenced block with markdown; false when it moved. */
+	private async replaceBlock(markdown: string): Promise<boolean> {
+		const section = this.ctx.getSectionInfo(this.containerEl);
+		if (!section) {
+			return false;
+		}
+		const first = section.lineStart;
+		const last = section.lineEnd;
+		const isThisBlock = (lines: readonly string[]): boolean =>
+			findFenceLines(lines, this.language, this.source).includes(first);
+
+		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+		if (
+			view?.file?.path === this.ctx.sourcePath &&
+			view.getMode() === 'source' &&
+			view.editor
+		) {
+			const editor = view.editor;
+			const fence = /^\s*`{3,}\s*(.*)$/.exec(editor.getLine(first));
+			if (!fence || fenceLanguage((fence[1] ?? '').trim()) !== this.language) {
+				return false;
+			}
+			const to =
+				last + 1 < editor.lineCount()
+					? { line: last + 1, ch: 0 }
+					: { line: last, ch: editor.getLine(last).length };
+			editor.replaceRange(markdown, { line: first, ch: 0 }, to);
+			return true;
+		}
+
+		const file = this.app.vault.getAbstractFileByPath(this.ctx.sourcePath);
+		if (!(file instanceof TFile)) {
+			return false;
+		}
+		let replaced = false;
+		await this.app.vault.process(file, (content) => {
+			const lines = content.split('\n');
+			if (!isThisBlock(lines)) {
+				return content;
+			}
+			const closing = findClosingFenceLine(lines, first);
+			if (closing === null) {
+				return content;
+			}
+			lines.splice(first, closing - first + 1, markdown);
+			replaced = true;
+			return lines.join('\n');
+		});
+		return replaced;
 	}
 
 	/** Copies the whole fenced block, then removes it once the copy succeeded. */

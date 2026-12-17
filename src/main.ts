@@ -5,6 +5,13 @@ import { BLOCK_LANGUAGES } from './renderer/languages';
 import { createCodeBlockHandler } from './renderer/reading-view';
 import { createLivePreviewExtension } from './live-preview/extension';
 import { createDataHoverExtension } from './live-preview/data-hover';
+import { createImageRestoreExtension } from './live-preview/image-restore-extension';
+import { ImageRestore } from './restore/image-restore';
+import {
+	bindRestoreMetaStore,
+	normalizeRestoreMeta,
+	releaseRestoreMetaStore,
+} from './restore/restore-meta-store';
 import { findFenceAt } from './live-preview/fence-locate';
 import { persistParams } from './live-preview/widget';
 import { findTableAt, planBlockId, type TableRange } from './data/table-block';
@@ -55,6 +62,16 @@ export default class EChartsRenderPlugin extends Plugin {
 		this.settings.userTemplates = normalizeUserTemplates(
 			this.settings.userTemplates,
 		);
+		this.settings.restoreMeta = normalizeRestoreMeta(
+			this.settings.restoreMeta,
+		);
+		bindRestoreMetaStore({
+			read: () => this.settings.restoreMeta,
+			write: async (meta) => {
+				this.settings.restoreMeta = meta;
+				await this.saveSettings();
+			},
+		});
 		bindUserTemplateStore({
 			read: () => this.settings.userTemplates,
 			write: async (templates) => {
@@ -95,6 +112,10 @@ export default class EChartsRenderPlugin extends Plugin {
 		);
 
 		this.registerEditorExtension(createDataHoverExtension());
+
+		const imageRestore = new ImageRestore(this.app);
+		imageRestore.register(this);
+		this.registerEditorExtension(createImageRestoreExtension(imageRestore));
 
 		this.addCommand({
 			id: 'edit-current-chart',
@@ -234,6 +255,7 @@ export default class EChartsRenderPlugin extends Plugin {
 		this.blocks.clear();
 		releaseDataResolver();
 		releaseUserTemplateStore();
+		releaseRestoreMetaStore();
 	}
 
 	/** Mirrors layout-related settings into body classes, no reload needed. */

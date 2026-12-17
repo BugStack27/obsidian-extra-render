@@ -80,6 +80,77 @@ function buildItxtChunk(keyword: string, text: string): Uint8Array {
 }
 
 /**
+ * Reads the first uncompressed `iTXt` chunk stored under `keyword`. Returns
+ * null for non-PNG input, missing keywords and compressed entries.
+ */
+export function readPngText(png: ArrayBuffer, keyword: string): string | null {
+	const bytes = new Uint8Array(png);
+	if (!isPng(bytes)) {
+		return null;
+	}
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	const decoder = new TextDecoder('utf-8');
+	let offset = 8;
+	while (offset + 12 <= bytes.length) {
+		const length = view.getUint32(offset);
+		const type = String.fromCharCode(
+			bytes[offset + 4] ?? 0,
+			bytes[offset + 5] ?? 0,
+			bytes[offset + 6] ?? 0,
+			bytes[offset + 7] ?? 0,
+		);
+		const dataStart = offset + 8;
+		const dataEnd = dataStart + length;
+		if (dataEnd + 4 > bytes.length) {
+			return null;
+		}
+		if (type === 'iTXt') {
+			const data = bytes.subarray(dataStart, dataEnd);
+			const keyEnd = data.indexOf(0);
+			if (
+				keyEnd > 0 &&
+				decoder.decode(data.subarray(0, keyEnd)) === keyword
+			) {
+				const text = decodeItxtText(data, keyEnd + 1, decoder);
+				if (text !== null) {
+					return text;
+				}
+			}
+		}
+		if (type === 'IEND') {
+			break;
+		}
+		offset = dataEnd + 4;
+	}
+	return null;
+}
+
+/** `keyword\0 flags(2) language\0 translated\0 text` — after the keyword. */
+function decodeItxtText(
+	data: Uint8Array,
+	start: number,
+	decoder: TextDecoder,
+): string | null {
+	if (start + 2 > data.length) {
+		return null;
+	}
+	const compressed = data[start] === 1;
+	const cursor = start + 2;
+	const languageEnd = data.indexOf(0, cursor);
+	if (languageEnd < 0) {
+		return null;
+	}
+	const translatedEnd = data.indexOf(0, languageEnd + 1);
+	if (translatedEnd < 0) {
+		return null;
+	}
+	if (compressed) {
+		return null;
+	}
+	return decoder.decode(data.subarray(translatedEnd + 1));
+}
+
+/**
  * Returns a copy of the PNG with `text` stored under `keyword`. Non-PNG input
  * and chunks longer than `limit` are returned untouched.
  */
