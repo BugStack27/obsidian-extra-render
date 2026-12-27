@@ -40,6 +40,10 @@ import {
 	bindUserTemplateStore,
 	releaseUserTemplateStore,
 } from './templates/user-store';
+import {
+	createPublicApi,
+	type ExtraRenderPublicApi,
+} from './api/public-api';
 
 interface EditorHandle extends Editor {
 	cm?: EditorView;
@@ -50,6 +54,8 @@ const HIDE_FRAME_CLASS = 'mf-hide-embed-frame';
 
 export default class EChartsRenderPlugin extends Plugin {
 	settings!: EChartsSettings;
+	/** 供 Obsidian 官方 CLI eval 调用的只读 API。 */
+	api!: ExtraRenderPublicApi;
 	private readonly blocks = new Set<FenceBlock>();
 	private openChartEditor!: OpenChartEditor;
 	/** Debounced refresh of blocks reading the note being typed in. */
@@ -83,6 +89,7 @@ export default class EChartsRenderPlugin extends Plugin {
 		this.addSettingTab(new EChartsSettingTab(this.app, this));
 
 		useDataResolver(this.app);
+		this.api = createPublicApi(this);
 
 		this.openChartEditor = createOpenChartEditor({
 			app: this.app,

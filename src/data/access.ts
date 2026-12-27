@@ -20,6 +20,11 @@ export function releaseDataResolver(): void {
 	resolver = null;
 }
 
+/** Shared resolver instance, used by both renderers and the read-only CLI API. */
+export function getDataResolver(): DataResolver | null {
+	return resolver;
+}
+
 /** Discards cached parses of one vault path after it changed on disk. */
 export function invalidateData(path: string): void {
 	resolver?.invalidate(path);

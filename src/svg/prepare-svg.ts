@@ -20,7 +20,7 @@ export type PreparedSvg =
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /** Above this the block renders as source to keep the editor responsive. */
-const MAX_SOURCE_LENGTH = 200_000;
+export const MAX_SOURCE_LENGTH = 200_000;
 
 /**
  * XML declaration, doctype, processing instructions and comments, in any
@@ -31,7 +31,7 @@ const PROLOG_RE =
 	/^\s*(?:(?:<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE[^[>]*(?:\[[\s\S]*?\])?[^>]*>)\s*)*/i;
 
 /** Elements removed outright: code, embedded HTML, runtime attribute rewrite. */
-const BLOCKED_ELEMENTS = [
+export const BLOCKED_ELEMENTS = [
 	'script',
 	'foreignObject',
 	// SMIL can rewrite href / event attributes at runtime.
@@ -47,7 +47,7 @@ const BLOCKED_ELEMENTS = [
 const KEPT_AT_RULES = new Set(['media', 'supports']);
 
 /** Attributes that make the browser fetch something through HTML elements. */
-const REMOTE_ATTRS = new Set([
+export const REMOTE_ATTRS = new Set([
 	'src',
 	'srcset',
 	'poster',

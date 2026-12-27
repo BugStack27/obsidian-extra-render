@@ -12,9 +12,9 @@ import { convertRows, inferColumnTypes, isJagged } from './columns';
 import type { DataColumn, DataResult, DataTable } from './types';
 
 /** Files above this size are refused; parsing them would stall the editor. */
-const MAX_BYTES = 5 * 1024 * 1024;
+export const MAX_DATA_BYTES = 5 * 1024 * 1024;
 /** Rows above this count are refused for the same reason. */
-const MAX_ROWS = 100_000;
+export const MAX_DATA_ROWS = 100_000;
 /** Resolved sources kept in memory; entries key off the file's mtime. */
 const CACHE_LIMIT = 32;
 
@@ -118,12 +118,12 @@ export class DataResolver {
 				}),
 			};
 		}
-		if (file.stat.size > MAX_BYTES) {
+		if (file.stat.size > MAX_DATA_BYTES) {
 			return {
 				ok: false,
 				error: t('error.dataTooLarge', {
 					size: formatSize(file.stat.size),
-					limit: formatSize(MAX_BYTES),
+					limit: formatSize(MAX_DATA_BYTES),
 				}),
 			};
 		}
@@ -314,12 +314,12 @@ export class DataResolver {
 		rawRows: string[][],
 		notes: string[],
 	): DataResult {
-		if (rawRows.length > MAX_ROWS) {
+		if (rawRows.length > MAX_DATA_ROWS) {
 			return {
 				ok: false,
 				error: t('error.dataTooManyRows', {
 					rows: rawRows.length,
-					limit: MAX_ROWS,
+					limit: MAX_DATA_ROWS,
 				}),
 			};
 		}

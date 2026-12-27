@@ -25,3 +25,5 @@ data.json
 
 # local scratch
 .tmp/
+
+target/*

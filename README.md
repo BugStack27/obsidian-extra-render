@@ -361,6 +361,41 @@ The plugin works fully offline:
 - Personal templates never leave the vault; they are local entries in `data.json`.
 - Clipboard and download actions only run when you pick them from the menu; nothing is written anywhere else.
 
+## CLI / public API (for external agents)
+
+The plugin exposes a **read-only** API through Obsidian's official CLI `obsidian eval`, using the same self-discovery convention as `moyu-mode`. External agents call the plugin's own parsers, registry, data resolver and SVG sanitizer instead of maintaining a separate copy of the authoring rules.
+
+Prerequisites: Obsidian 1.12+ with **Settings → General → Advanced → Command line interface** enabled, and `cd` into the target vault root (`eval` matches the vault by current working directory, not `vault=`).
+
+```powershell
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+obsidian eval "code=typeof app.plugins.plugins['content-extra-render']?.api?.tools === 'function'"
+obsidian eval "code=app.plugins.plugins['content-extra-render'].api.tools()"
+```
+
+`tools()` returns 7 descriptors with a fixed 8-field shape (`name`, `description`, `api`, `signature`, `parameters`, `returns`, `async`, `cli`). Tools with parameters use `{{name}}` placeholders in `api` and `cli`; substitute them according to `parameters` before running. In PowerShell keep outer double quotes and JS single quotes inside `code=`, and escape newlines as `\n` and single quotes as `\'` in string arguments.
+
+| Tool | Purpose |
+|------|---------|
+| `tools` | Self-discovery catalog (including itself) |
+| `describeSyntax` | Languages, fence params, registered series/components and limits, derived from plugin constants |
+| `validateNote(path?)` | Single validation entry for every `echarts` / `svg` fence in a note; empty `path` uses the active file |
+| `resolveDataSource(spec, notePath?)` | Resolve a vault data file or `#^block-id` into column types, notes, warnings and a 20-row preview |
+| `listChartTemplates` | Built-in and personal template metadata |
+| `getChartTemplate(id, locale?)` | Full template source ready for a fence body |
+| `buildChartFromTable(markdown, kind, line?)` | Generate `^tbl-xxx` + `data=#^...` chart block text (pure generation, no write) |
+
+Examples:
+
+```powershell
+obsidian eval "code=(async () => await app.plugins.plugins['content-extra-render'].api.validateNote('知识库/文章.md'))()"
+obsidian eval "code=app.plugins.plugins['content-extra-render'].api.describeSyntax()"
+```
+
+`validateNote` accepts a vault path with or without `.md` (and `[[wikilink]]` form), returning `total` / `failed` / `warned` and one report per block with `FAIL` / `WARN` issues and line numbers. `FAIL` means the block will not render as intended; fix it before publishing. No API method writes notes, settings, templates or files. `eval` itself has no sandbox and carries plugin privileges, so only call trusted expressions.
+
+The API contract and verification entry live in `doc/cli-public-api.md` and `target/review/cli-public-api/verify.mjs`.
+
 ## Development
 
 ```bash

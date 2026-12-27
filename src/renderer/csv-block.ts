@@ -16,7 +16,7 @@ import {
 import { t } from '../i18n';
 
 /** Rows drawn at most; the rest stay in the source and the footer says so. */
-const MAX_RENDER_ROWS = 500;
+export const MAX_RENDER_ROWS = 500;
 
 interface SortState {
 	column: number;
